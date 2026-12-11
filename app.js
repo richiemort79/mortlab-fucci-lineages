@@ -278,7 +278,9 @@ function showInputs(notes = []) {
   const row = (k, T, what) => `<div class="inrow"><span class="${T ? 'ok' : 'todo'}">${T ? '✓' : '○'}</span> ${what}${T ? `: <span class="fname">${esc(T.name)}</span>` : ''}</div>`;
   const own = inp.tracks && inp.tracks.channels;   // intensities came with the table: no images needed
   $('inputs').innerHTML = row('tracks', inp.tracks, 'Tracks table') +
-    (own ? `<div class="inrow"><span class="ok">✓</span> Intensities: ${inp.tracks.channels} channels in the table</div>` : row('labels', inp.labels, 'Label image') + row('stack', inp.stack, 'Image stack')) +
+    (own ? `<div class="inrow"><span class="ok">✓</span> Intensities: ${inp.tracks.channels} channels in the table</div>`
+      : inp.labels || inp.stack ? row('labels', inp.labels, 'Label image') + row('stack', inp.stack, 'Image stack')   // measured from the images
+      : inp.tracks ? `<div class="warn">No intensities in this table. From FluoroFate, load the per-frame cells table; from TrackMate, export the spots with their mean intensities.</div>` : '') +
     (inp.cilia ? row('cilia', inp.cilia, 'Cilia') : '') +
     notes.map(n => `<div class="warn">${esc(n)}</div>`).join('');
   const st = inp.stack;
@@ -595,7 +597,7 @@ function render() {
   if (!dirty.has(activeView)) return;
   dirty.delete(activeView);
   const el = $('v-' + activeView);
-  if (!cells.length) { el.innerHTML = '<div class="panel empty">Load FluoroFate output: the tracks table, the linked-labels TIFF and the image stack.</div>'; return; }
+  if (!cells.length) { el.innerHTML = '<div class="panel empty">Load TrackMate output (the XML file, or the spots and edges tables) or FluoroFate\'s per-frame cells table, or choose an example.</div>'; return; }
   (activeView === 'lineage' ? viewLineage : viewCells)(el);
 }
 
@@ -735,7 +737,7 @@ $('controls').addEventListener('change', e => {
 });
 // simulated cells with known lineage, written as TrackMate tracks (tools/make_test_data.py)
 async function loadExample() {
-  const ex = $('example').value, real = ex === 'real', withCilia = ex === 'arlcilia' || real;
+  const ex = $('example').value, real = ex === 'real', withCilia = ex === 'arl' || ex === 'arlcilia' || real;   // simulated Arl13b loads with its cilia
   // real: tracked Arl13b-Fucci2a cells (the analysis page's example), converted by tools/fucci_tools_to_trackmate.py
   const name = real ? 'real/Arl13bCerulean-Fucci2a.xml' : withCilia ? `simulator/TrackMateSim_arl_${$('exampleErr').value}.xml` : `simulator/TrackMateSim_${ex}_${$('exampleErr').value}.csv`;
   const ciliaName = real ? 'real/Arl13bCerulean-Fucci2a_cilia_spots.csv' : 'simulator/TrackMateSim_arl_cilia_spots.csv';

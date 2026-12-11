@@ -8,7 +8,7 @@ Builds lineage trees from Fucci time-lapse movies tracked automatically, finds t
 
 It reads:
 - [TrackMate](https://imagej.net/plugins/trackmate/): the XML file (File › Save), or the spots and edges tables
-- [FluoroFate](https://github.com/isobelth/FluoroFate): the per-frame table, or the tracks table with the linked label image and the image stack
+- [FluoroFate](https://github.com/isobelth/FluoroFate): the per-frame cells table (its tracks table has no intensities)
 - cilia (optional): a second TrackMate run on the segmented cilia, each cilium linked to the nearest nucleus
 
 On the way it:

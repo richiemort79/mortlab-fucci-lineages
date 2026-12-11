@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TrackMate and FluoroFate Lineages – The Mort Lab</title>
 <link rel="icon" href="https://wp.lancs.ac.uk/mortlab/files/2019/11/cropped-logo-2-270x270.png">
-<!-- bump ?v=202612111349 whenever app.js, plot.js or style.css change, so a browser never pairs this page with a cached old script -->
-<link rel="stylesheet" href="style.css?v=202612111349">
+<!-- bump ?v=202612111444 whenever app.js, plot.js or style.css change, so a browser never pairs this page with a cached old script -->
+<link rel="stylesheet" href="style.css?v=202612111444">
 </head>
 <body>
 <header class="site-header">
@@ -37,8 +37,7 @@
     <h1>TrackMate and FluoroFate lineages to Fucci_Tools</h1>
     <p class="intro">Builds lineage trees from Fucci time-lapse movies tracked with
       <a href="https://imagej.net/plugins/trackmate/" target="_blank" rel="noopener">TrackMate</a> (its XML file, or its spots and edges
-      tables) or <a href="https://github.com/isobelth/FluoroFate" target="_blank" rel="noopener">FluoroFate</a> (its tracks table with the
-      label image and image stack, or its per-frame table), finds the complete cell cycles and saves them as a
+      tables) or <a href="https://github.com/isobelth/FluoroFate" target="_blank" rel="noopener">FluoroFate</a> (its per-frame cells table), finds the complete cell cycles and saves them as a
       <a href="https://github.com/richiemort79/fucci_tools" target="_blank" rel="noopener">Fucci_Tools</a> results table for the
       <a href="https://richiemort79.github.io/mortlab-fucci-analysis/">Fucci analysis page</a>. Files are read in your browser and never uploaded.</p>
 
@@ -46,28 +45,28 @@
       <aside class="panel" id="controls">
         <fieldset>
           <legend>Data</legend>
-          <div id="drop" tabindex="0" role="button">Drop files here<br>or click to choose</div>
-          <input type="file" id="file" multiple hidden>
+          <div id="drop" tabindex="0" role="button">Drop tracking files here<br>or click to choose (.xml, .csv, .txt)</div>
+          <input type="file" id="file" accept=".xml,.csv,.txt,.tsv,.tif,.tiff" multiple hidden>
           <div id="dropCilia" tabindex="0" role="button">Cilia (optional): drop TrackMate<br>output for the segmented cilia</div>
           <input type="file" id="fileCilia" accept=".xml,.csv,.txt" hidden>
           <div id="inputs"></div>
           <label for="example" class="exlabel">Or load example data</label>
             <select id="example">
               <option value="">Choose…</option>
-              <optgroup label="Simulated, TrackMate-style (4 founders, 72 h)">
+              <optgroup label="Real cells">
+                <option value="real" title="24 tracks from 5 movies, 20 min frames, tracked by hand with Fucci_Tools (Ford et al. 2018), converted to TrackMate XML with a cilia spots table">Arl13b-Fucci2a</option>
+              </optgroup>
+              <optgroup label="Simulated (4 founders, 72 h)">
                 <option value="sa">Fucci(SA) / Fucci2a</option><option value="h2bsa">H2B-Fucci(SA)</option>
                 <option value="ca">Fucci(CA)</option><option value="h1ca">H1.0-Fucci(CA)</option>
-                <option value="qucci" title="2 founders, 110 h">Qucci (to confluence)</option>
-                <option value="arl">Arl13b-Fucci2a</option>
-                <option value="arlcilia" title="Nuclei as a TrackMate XML file, cilia as a TrackMate spots table">Arl13b-Fucci2a with cilia</option>
-              </optgroup><optgroup label="Real cells">
-                <option value="real" title="24 tracks from 5 movies, tracked by hand in ImageJ (Fucci_Tools) and converted to TrackMate XML plus a cilia spots table">Arl13b-Fucci2a, tracked cells</option>
+                <option value="qucci" title="2 founders, 110 h: grown to confluence, so cells enter G0">Qucci (to confluence)</option>
+                <option value="arl" title="With cilia: nuclei as a TrackMate XML file, cilia as a TrackMate spots table">Arl13b-Fucci2a</option>
               </optgroup>
             </select>
-          <label for="exampleErr" class="exlabel">Tracking errors</label><select id="exampleErr">
+          <label for="exampleErr" class="exlabel">Tracking errors (simulated examples)</label><select id="exampleErr">
             <option value="linked">none</option><option value="nolink">divisions not linked</option>
             <option value="carry">mother carried into a daughter</option><option value="gaps" selected>carried, with gaps</option></select>
-          <p class="hint">TrackMate XML or spots + edges CSVs; or FluoroFate's tracks CSV, labels TIFF and stack.</p>
+          <p class="hint">TrackMate XML or spots + edges CSVs; or FluoroFate's per-frame cells CSV.</p>
           <div id="dataSummary">No data loaded.</div>
         </fieldset>
         <fieldset>
@@ -133,10 +132,12 @@
           <section>
             <h4>Input</h4>
             <p><a href="https://github.com/isobelth/FluoroFate" target="_blank" rel="noopener">FluoroFate</a> segments the nuclei and links them
-            through time with TrackMate. It saves the tracks (<code>trackmate_tracks.csv</code>: track, frame, position and parent track) and a
-            label image in which every pixel of a cell carries its track number plus one. With the original image stack, the page measures the mean
-            intensity of every channel inside each cell's label in every frame, as Fucci_Tools measures inside the region it draws round a nucleus.
-            A tracks table that already holds the intensities (<code>MEAN_INTENSITY_CH1</code>, …) needs no images.</p>
+            through time with TrackMate. Load its per-frame cells table: one row per cell per frame, with the track, its parent track, the
+            position (<code>Centroid X (pixels)</code> or <code>x</code>) and the red, green and blue fluorescence. The fluorescence sums are divided by
+            the cell area to give mean intensities, and placed as in the Fucci_Tools profile (blue Ch1, green Ch2, red Ch3). Its tracks table
+            (<code>trackmate_tracks.csv</code>) holds no intensities, so on its own it cannot be used.</p>
+            <p>TrackMate's XML file holds the intensities if the spots were measured (<code>MEAN_INTENSITY_CH1</code>, …); so do its spots table
+            and edges table, loaded together.</p>
             <h4>Channels</h4>
             <p>Each colour is set to the image channel that holds it, as in the Fucci_Tools profile (Ch1 cyan, Ch2 green, Ch3 red, Ch4 bright
             by default). Ticked colours are plotted in a cell's intensity trace. The lineage trees are coloured by the measured red and green,
@@ -202,7 +203,7 @@
   });
 })();
 </script>
-<script src="plot.js?v=202612111349"></script>
-<script src="app.js?v=202612111349"></script>
+<script src="plot.js?v=202612111444"></script>
+<script src="app.js?v=202612111444"></script>
 </body>
 </html>
