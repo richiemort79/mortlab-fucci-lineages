@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrackMate and FluoroFate Lineages – The Mort Lab</title>
+<link rel="icon" href="https://wp.lancs.ac.uk/mortlab/files/2019/11/cropped-logo-2-270x270.png">
+<!-- bump ?v=202612111349 whenever app.js, plot.js or style.css change, so a browser never pairs this page with a cached old script -->
+<link rel="stylesheet" href="style.css?v=202612111349">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <p class="site-title"><a href="https://wp.lancs.ac.uk/mortlab/" rel="home">The Mort Lab</a></p>
+    <button type="button" class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="main-nav" aria-label="Main menu toggle">
+      <svg class="icon-open" viewBox="0 0 20 20" aria-hidden="true"><rect y="3" width="20" height="2"/><rect y="9" width="20" height="2"/><rect y="15" width="20" height="2"/></svg>
+      <svg class="icon-close" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 2.1 10 8.6l6.5-6.5 1.4 1.4L11.4 10l6.5 6.5-1.4 1.4L10 11.4l-6.5 6.5-1.4-1.4L8.6 10 2.1 3.5z"/></svg>
+    </button>
+    <nav class="main-nav" id="main-nav" aria-label="Primary Site Navigation">
+      <ul>
+          <li><a href="http://wp.lancs.ac.uk/mortlab">Home</a></li>
+          <li><a href="https://wp.lancs.ac.uk/mortlab/members/">Projects</a></li>
+          <li><a href="https://richiemort79.github.io/mortlab-gallery/">Gallery</a></li>
+          <li><a href="https://richiemort79.github.io/mortlab-publications/">Publications</a></li>
+          <li><a href="https://wp.lancs.ac.uk/mortlab/resources/">Resources</a></li>
+          <li><a href="https://wp.lancs.ac.uk/mortlab/mort-lab-code/">Code</a></li>
+          <li><a href="https://wp.lancs.ac.uk/mortlab/r26fucci2a-applications/">Fucci</a></li>
+          <li><a href="https://wp.lancs.ac.uk/mortlab/contact/">Contact</a></li>
+          <li><a href="https://wp.lancs.ac.uk/mortlab/profiles/">Profiles</a></li>
+          <li><a href="https://wp.lancs.ac.uk/mortlab/outreach/">Outreach</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <h1>TrackMate and FluoroFate lineages to Fucci_Tools</h1>
+    <p class="intro">Builds lineage trees from Fucci time-lapse movies tracked with
+      <a href="https://imagej.net/plugins/trackmate/" target="_blank" rel="noopener">TrackMate</a> (its XML file, or its spots and edges
+      tables) or <a href="https://github.com/isobelth/FluoroFate" target="_blank" rel="noopener">FluoroFate</a> (its tracks table with the
+      label image and image stack, or its per-frame table), finds the complete cell cycles and saves them as a
+      <a href="https://github.com/richiemort79/fucci_tools" target="_blank" rel="noopener">Fucci_Tools</a> results table for the
+      <a href="https://richiemort79.github.io/mortlab-fucci-analysis/">Fucci analysis page</a>. Files are read in your browser and never uploaded.</p>
+
+    <div class="app">
+      <aside class="panel" id="controls">
+        <fieldset>
+          <legend>Data</legend>
+          <div id="drop" tabindex="0" role="button">Drop files here<br>or click to choose</div>
+          <input type="file" id="file" multiple hidden>
+          <div id="dropCilia" tabindex="0" role="button">Cilia (optional): drop TrackMate<br>output for the segmented cilia</div>
+          <input type="file" id="fileCilia" accept=".xml,.csv,.txt" hidden>
+          <div id="inputs"></div>
+          <label for="example" class="exlabel">Or load example data</label>
+            <select id="example">
+              <option value="">Choose…</option>
+              <optgroup label="Simulated, TrackMate-style (4 founders, 72 h)">
+                <option value="sa">Fucci(SA) / Fucci2a</option><option value="h2bsa">H2B-Fucci(SA)</option>
+                <option value="ca">Fucci(CA)</option><option value="h1ca">H1.0-Fucci(CA)</option>
+                <option value="qucci" title="2 founders, 110 h">Qucci (to confluence)</option>
+                <option value="arl">Arl13b-Fucci2a</option>
+                <option value="arlcilia" title="Nuclei as a TrackMate XML file, cilia as a TrackMate spots table">Arl13b-Fucci2a with cilia</option>
+              </optgroup><optgroup label="Real cells">
+                <option value="real" title="24 tracks from 5 movies, tracked by hand in ImageJ (Fucci_Tools) and converted to TrackMate XML plus a cilia spots table">Arl13b-Fucci2a, tracked cells</option>
+              </optgroup>
+            </select>
+          <label for="exampleErr" class="exlabel">Tracking errors</label><select id="exampleErr">
+            <option value="linked">none</option><option value="nolink">divisions not linked</option>
+            <option value="carry">mother carried into a daughter</option><option value="gaps" selected>carried, with gaps</option></select>
+          <p class="hint">TrackMate XML or spots + edges CSVs; or FluoroFate's tracks CSV, labels TIFF and stack.</p>
+          <div id="dataSummary">No data loaded.</div>
+        </fieldset>
+        <fieldset>
+          <legend>Calibration</legend>
+          <div class="ctl"><label for="dt">Time step (min)</label><input type="number" id="dt" min="0.01" step="any" value="20"></div>
+          <div class="ctl"><label for="cal">Pixel size (µm/px)</label><input type="number" id="cal" min="0.0001" step="any" value="1"></div>
+          <div class="ctl"><label for="preset">Reporter</label>
+            <select id="preset"><option value="sa">Fucci(SA) / Fucci2a</option><option value="h2bsa">H2B-Fucci(SA)</option><option value="ca">Fucci(CA)</option><option value="h1ca">H1.0-Fucci(CA)</option><option value="qucci">Qucci</option><option value="arl">Arl13b-Fucci2a</option></select></div>
+        </fieldset>
+        <fieldset>
+          <legend>Channels</legend>
+          <div class="chmap" id="chmap"></div>
+          <p class="hint">Image channel for each colour. Tick to plot.</p>
+        </fieldset>
+        <fieldset id="ciliaCtl" hidden>
+          <legend>Cilia</legend>
+          <div class="ctl"><label for="ciliaFeat">Length from</label><select id="ciliaFeat"></select></div>
+          <div class="ctl"><label for="ciliaMax">Max. distance (µm)</label><input type="number" id="ciliaMax" min="0" step="any" value="10"></div>
+          <p class="hint">Each cilium goes to the nearest nucleus.</p>
+        </fieldset>
+        <fieldset>
+          <legend>Lineage repair</legend>
+          <div class="ctl check"><input type="checkbox" id="repair" checked><label for="repair">Link missed divisions and gaps</label></div>
+          <div class="ctl check"><input type="checkbox" id="splitRunning" checked><label for="splitRunning">Split a track at a new cell beside it</label></div>
+          <div class="ctl"><label for="maxGap">Max. gap (frames)</label><input type="number" id="maxGap" min="1" max="10" step="1" value="2"></div>
+          <div class="ctl"><label for="maxDist">Max. distance (px)</label><input type="number" id="maxDist" min="1" step="1" value="40"></div>
+          <p class="hint">Added links are drawn dashed.</p>
+        </fieldset>
+        <fieldset>
+          <legend>Complete cycles</legend>
+          <div class="ctl check"><input type="checkbox" id="fucciGate" checked><label for="fucciGate">Fucci check on divisions</label></div>
+          <div class="ctl"><label for="greenMin">Green level</label><input type="number" id="greenMin" min="0" max="1" step="0.05" value="0.25"></div>
+          <div class="ctl check"><input type="checkbox" id="endPeak"><label for="endPeak">A track ending at peak green divided</label></div>
+          <div class="ctl"><label for="minLen">Min. length (frames)</label><input type="number" id="minLen" min="2" step="1" value="10"></div>
+          <p class="hint">Green: level (0–1) a mother must reach; her daughters must start below it and below half her peak.</p>
+        </fieldset>
+        <fieldset>
+          <legend>Export</legend>
+          <div class="ctl"><label for="exportSet">Lineages</label><select id="exportSet">
+            <option value="complete" selected>with a complete cycle</option><option value="div">with a division</option><option value="all">all</option></select></div>
+          <button type="button" class="subbtn primary" id="exportBtn" disabled>Download Fucci_Tools table</button>
+          <button type="button" class="subbtn" id="analysisBtn" disabled>Open in the analysis page</button>
+          <div class="ctl"><label for="theme">Plot background</label><select id="theme"><option value="dark">Dark</option><option value="light">White</option></select></div>
+        </fieldset>
+      </aside>
+
+      <section>
+        <div class="tabs" role="tablist" id="tabs">
+          <button type="button" role="tab" data-v="lineage" aria-selected="true">Lineage trees</button>
+          <button type="button" role="tab" data-v="branches" aria-selected="false">Cells</button>
+        </div>
+        <div id="views">
+          <div class="view on" id="v-lineage"></div>
+          <div class="view" id="v-branches"></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="below">
+      <details class="about">
+        <summary>About the method</summary>
+        <div class="about-grid">
+          <section>
+            <h4>Input</h4>
+            <p><a href="https://github.com/isobelth/FluoroFate" target="_blank" rel="noopener">FluoroFate</a> segments the nuclei and links them
+            through time with TrackMate. It saves the tracks (<code>trackmate_tracks.csv</code>: track, frame, position and parent track) and a
+            label image in which every pixel of a cell carries its track number plus one. With the original image stack, the page measures the mean
+            intensity of every channel inside each cell's label in every frame, as Fucci_Tools measures inside the region it draws round a nucleus.
+            A tracks table that already holds the intensities (<code>MEAN_INTENSITY_CH1</code>, …) needs no images.</p>
+            <h4>Channels</h4>
+            <p>Each colour is set to the image channel that holds it, as in the Fucci_Tools profile (Ch1 cyan, Ch2 green, Ch3 red, Ch4 bright
+            by default). Ticked colours are plotted in a cell's intensity trace. The lineage trees are coloured by the measured red and green,
+            each scaled from the 1st to the 99th percentile over the whole movie and averaged over 3 frames, and green is used for the division
+            check. The export keeps every channel, as ChN_Mean.</p>
+            <h4>Example data</h4>
+            <p>Simulated cells from the <a href="https://richiemort79.github.io/mortlab-fucci-sim/">Fucci simulator</a>, whose lineage is known,
+            written as TrackMate tracks with the intensities in the table. The tracking errors can be chosen: none; no division links; the mother's
+            track carried on into one daughter, with the other starting a new track; or that with random one-frame gaps as well.</p>
+          </section>
+          <section>
+            <h4>Lineages and repair</h4>
+            <p>Each track runs from a cell's birth (or the start of the movie) to its division (or the end). TrackMate often misses divisions and
+            loses cells for a frame or two, so a lineage falls apart into short tracks. With repair on, every track that stops before the end
+            of the movie is compared with the tracks that start within the maximum gap afterwards and within the maximum distance of where it
+            stopped, nearest first. Two such tracks are taken as the daughters of a missed division; one is the same cell picked up again, and the
+            two tracks are joined. Each new track is used only once. TrackMate also often carries a mother straight on into one of her daughters;
+            a track that starts within the maximum distance of a cell that keeps going, within the gap after one of its points, is then taken as the
+            other daughter and the running track is divided there. Links added by repair are drawn dashed in the trees.</p>
+          </section>
+          <section>
+            <h4>Complete cycles and export</h4>
+            <p>A complete cycle is a cell followed from the division that made it to its own division, at least the minimum length.
+            Cells divide from S/G2/M, when Geminin is high, and Geminin is destroyed in mitosis, so with the Fucci check on
+            a division only counts if the mother's green (0–1 over the movie) reaches the set level in her last 3 hours and both
+            daughters start (the lower of their first two frames) below that level and below half her peak. Green is taken as the median of 3 frames, so a one-frame flash does not count. With a Fucci(SA)-type reporter, whose red marks G1 only, red climbing after the mother's green peak means a new G1 has
+            begun (the cell divided earlier and the track went on into a daughter), so that is not counted as a division; Fucci(CA)
+            red also rises in S/G2, so the test is skipped for Fucci(CA) and Qucci. A nucleus that the segmentation merely splits
+            stays as green as before, so it fails. TrackMate's own divisions that fail are cut before repair, so the mother can be
+            rejoined to the track that carries on. Divisions added by repair must also pass a size check: each daughter at least a
+            fifth of her mother's nuclear area, as smaller objects are segmentation fragments.</p>
+            <p>The export
+            names the cells as Fucci_Tools does (founder 1, daughters 1a and 1b, then 1aa, 1ab, …), with <code>Mother?</code> = 1 for
+            founders, frames from 1 and positions in pixels, so the analysis page rebuilds the lineages and picks out the complete cycles
+            itself. A movie shorter than the cell cycle has few or no complete cycles; export the lineages with a division instead, to
+            follow mothers up to a division that passed the Fucci check and their daughters after it.</p>
+            <p>Tracks tracked by hand, as in a Fucci_Tools table, follow each daughter to her own division but not her daughters. Tick
+            <i>A track ending at peak green divided</i> to count such a daughter as complete: her track must end before the movie
+            does, with green (median of 3 frames) at least the set level and at 80% or more of its late-cycle peak in the last four
+            frames, as the analysis page asks. Leave it off for TrackMate output, where a track lost in G2 would look the same.</p>
+          </section>
+        </div>
+      </details>
+    </div>
+  </div>
+  <dialog id="big"><div id="bigBody"></div><div style="text-align:right"><button type="button" class="mini" id="bigClose">Close</button></div></dialog>
+</main>
+
+<footer>
+  <div class="wrap"><p>Copyright © 2026 <a href="https://wp.lancs.ac.uk/mortlab/">The Mort Lab</a></p></div>
+</footer>
+
+<script>
+(function () {
+  var toggle = document.getElementById("menu-toggle"), nav = document.getElementById("main-nav");
+  toggle.addEventListener("click", function () {
+    var open = toggle.getAttribute("aria-expanded") !== "true";
+    toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    nav.classList.toggle("open", open);
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && nav.classList.contains("open")) { toggle.click(); toggle.focus(); }
+  });
+})();
+</script>
+<script src="plot.js?v=202612111349"></script>
+<script src="app.js?v=202612111349"></script>
+</body>
+</html>
