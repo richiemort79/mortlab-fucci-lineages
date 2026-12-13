@@ -98,6 +98,7 @@ legend { color: #9a9a9a; font-size: 0.72rem; text-transform: uppercase; letter-s
 .mini:hover { border-color: #046bd2; color: #fff; }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 10px; }
 .grid2 > .card { margin-bottom: 0; }
+.grid2 + .card { margin-top: 10px; }   /* cards in a grid have no bottom margin, so space the card after it */
 .montage { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
 .montage .cell { background: #0d0d0d; border: 1px solid #2a2a2a; border-radius: 4px; padding: 2px 4px 0; cursor: pointer; }
 .montage .cell:hover { border-color: #046bd2; }
