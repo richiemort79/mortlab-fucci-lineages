@@ -31,7 +31,7 @@ for r in rows[1:]:
 cil = 'Length' in ix
 LEN = {(int(r[ix['Frame']]), float(r[ix['X']]), float(r[ix['Y']])): float(r[ix['Length']]) for r in rows[1:]} if cil else {}
 names = list(T)
-par = {n: (n[:-1] if n[:-1] in T else None) for n in names}
+par = {n: (n[:-1] if n[-1].isalpha() and n[:-1] in T else None) for n in names}   # '1a' is a daughter of '1'; '10' is not
 kids = {n: [k for k in names if par[k] == n] for n in names}
 truth = [n for n in names if par[n] and len(kids[n]) >= 2]
 with open(out + '_complete_cycles.txt', 'w') as f:
