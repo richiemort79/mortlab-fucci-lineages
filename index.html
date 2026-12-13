@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TrackMate and FluoroFate Lineages – The Mort Lab</title>
 <link rel="icon" href="https://wp.lancs.ac.uk/mortlab/files/2019/11/cropped-logo-2-270x270.png">
-<!-- bump ?v=202612111444 whenever app.js, plot.js or style.css change, so a browser never pairs this page with a cached old script -->
-<link rel="stylesheet" href="style.css?v=202612111444">
+<!-- bump ?v=202612132100 whenever app.js, plot.js or style.css change, so a browser never pairs this page with a cached old script -->
+<link rel="stylesheet" href="style.css?v=202612132100">
 </head>
 <body>
 <header class="site-header">
@@ -61,9 +61,7 @@
                 <option value="ca">Fucci(CA)</option><option value="h1ca">H1.0-Fucci(CA)</option>
                 <option value="qucci" title="2 founders, 110 h: grown to confluence, so cells enter G0">Qucci (to confluence)</option>
                 <option value="arl" title="With cilia: nuclei as a TrackMate XML file, cilia as a TrackMate spots table">Arl13b-Fucci2a</option>
-              </optgroup>
-              <optgroup label="Simulated (60 founders, 14 h)">
-                <option value="sa_nd" title="24 of the 60 founder cells never divide, for comparing dividing cells with cells not seen to divide">Fucci(SA), with non-dividers</option>
+                <option value="sa_nd" title="The Fucci(SA) example plus 10 cells that never divide and stay red (arrested in G1), tracked for the whole movie: for comparing dividing cells with cells not seen to divide (the Around division tab)">Fucci(SA) + non-dividing cells</option>
               </optgroup>
             </select>
           <label for="exampleErr" class="exlabel">Tracking errors (simulated examples)</label><select id="exampleErr">
@@ -207,6 +205,6 @@
 })();
 </script>
 <script src="plot.js?v=202612111444"></script>
-<script src="app.js?v=202612131500"></script>
+<script src="app.js?v=202612131700"></script>
 </body>
 </html>

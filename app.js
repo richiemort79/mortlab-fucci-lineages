@@ -748,7 +748,7 @@ async function loadExample() {
     $('dt').value = 20; $('cal').value = 1;
     $('preset').value = withCilia ? 'arl' : ex.replace(/_nd$/, '');   // the example's reporter, as on the analysis page
     $('endPeak').checked = real;   // hand-tracked daughters stop at their own division
-    $('exportSet').value = ex === 'sa_nd' ? 'all' : 'complete';   // too short for complete cycles; keeps the cells that never divide
+    $('exportSet').value = ex === 'sa_nd' ? 'all' : 'complete';   // keeps the cells that never divide, which have no cycle
     const file = async p => new File([await getExample(p)], p.split('/').pop());
     await addFiles([await file(name)]);
     if (withCilia) await addFiles([await file(ciliaName)], 'cilia');
