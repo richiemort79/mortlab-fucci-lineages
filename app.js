@@ -504,7 +504,7 @@ function splitCell(a, k) {    // a divided after its point k: the rest of the tr
 function buildLineage() {
   const B = base.map(newCell), byId = new Map(B.map(b => [b.id, b]));
   base.forEach((t, i) => { const p = t.parentId != null && byId.get(t.parentId); if (p) { B[i].parent = p; B[i].link = 'tm'; p.children.push(B[i]); } });
-  info = { tmDiv: B.filter(b => b.children.length).length, cut: 0, div: 0, join: 0, split: 0, rejected: 0, cilia: ciliaInfo };
+  info = { tmDiv: B.filter(b => b.children.length).length, cut: 0, div: 0, join: 0, split: 0, rejected: 0, soon: 0, short: 0, cilia: ciliaInfo };
   // TrackMate's own divisions get the same Fucci check; one that fails is cut, so repair can treat the mother as a cell
   // that was lost (often a daughter is really the mother carrying on)
   for (const b of B) if (b.children.length && !divOk(b, b.frames.length - 1, b.children.map(k => [k, 0]))) {
@@ -523,7 +523,7 @@ function buildLineage() {
       const fe = lastF(a);
       const cand = B.filter(s => s !== a && isStart(s) && s.frames[0] > fe && s.frames[0] - fe <= S.maxGap && near(a, s) <= S.maxDist)
         .sort((p, q) => near(a, p) - near(a, q));
-      if (cand.length >= 2 && divOk(a, a.frames.length - 1, cand.slice(0, 2).map(s => [s, 0])) && sizeOk(a, a.frames.length - 1, cand.slice(0, 2))) {
+      if (S.addDiv && cand.length >= 2 && divOk(a, a.frames.length - 1, cand.slice(0, 2).map(s => [s, 0])) && sizeOk(a, a.frames.length - 1, cand.slice(0, 2))) {
         for (const s of cand.slice(0, 2)) { s.parent = a; s.link = 'div'; a.children.push(s); }
         info.div++;
       } else if (cand.length >= 1) {   // one track (or two that fail the checks): the same cell picked up again
@@ -534,7 +534,7 @@ function buildLineage() {
     }
     // 2. TrackMate often carries a mother on into one daughter: a track that starts beside a running cell, just after a
     //    point on it, is the other daughter, and the running track divides there
-    if (S.splitRunning) {
+    if (S.addDiv && S.splitRunning) {
       for (const s of B.filter(isStart).sort((p, q) => p.frames[0] - q.frames[0])) {
         let best = null;
         for (const a of B) {
@@ -558,6 +558,7 @@ function buildLineage() {
       }
     }
   }
+  pruneDivisions(B);
   cells = B.filter(b => !b.dead);
   for (const c of cells) {
     c.n = c.frames.length; c.span = lastF(c) - c.frames[0] + 1;
@@ -581,6 +582,43 @@ function buildLineage() {
   }
   nameCells();
 }
+// Plausibility of every division, whoever made it (the tracker or repair). Segmentation that splits a nucleus for a frame
+// or two, or a track that breaks and restarts beside another cell, looks like a division, and the short pieces it leaves
+// can be taken for daughters that "divide" again soon after. Two rules from biology, not from any one dataset:
+//  1. a cell born at a division cannot divide again within the minimum cycle time (S.minCycle h): both divisions around
+//     such a short-lived cell are cut, as either could be the false one;
+//  2. a division makes two cells that both carry on: a daughter followed for less than S.minDaughter h, with no
+//     daughters of her own, is cut off, unless she is lost at the end of the movie or at the edge of the field.
+// A mother left with one daughter is joined to her as one cell (the tracker carried her on, or a track was split in two).
+// Cut cells are kept as tracks of their own. Repeated until nothing changes, as a join can make a cell long enough again.
+function pruneDivisions(B) {
+  const dtH = S.dt / 60, f1 = movieFrames[1], live = () => B.filter(b => !b.dead);
+  let X0 = Infinity, X1 = -Infinity, Y0 = Infinity, Y1 = -Infinity;   // the field, from the positions (no spread: too many points)
+  for (const t of base) for (let i = 0; i < (t.x || []).length; i++) { const x = t.x[i], y = t.y[i]; if (x < X0) X0 = x; if (x > X1) X1 = x; if (y < Y0) Y0 = y; if (y > Y1) Y1 = y; }
+  const e = S.maxDist;
+  const spanH = c => (lastF(c) - c.frames[0] + 1) * dtH;
+  const lostFree = c => { const i = c.frames.length - 1; return lastF(c) >= f1 || c.x[i] - X0 < e || X1 - c.x[i] < e || c.y[i] - Y0 < e || Y1 - c.y[i] < e; };
+  const detach = k => { const m = k.parent; m.children = m.children.filter(q => q !== k); k.parent = null; k.link = null; };
+  const merge = (a, b) => {   // b carries a on: one cell
+    if (b.frames[0] - lastF(a) > 1) a.gaps.push(a.frames.length);
+    for (const k of PER) if (a[k]) a[k].push(...b[k]);
+    a.m.forEach((arr, c) => arr.push(...b.m[c]));
+    a.gaps.push(...b.gaps.map(g => g + a.frames.length - b.frames.length));
+    a.src.push(...b.src);
+    a.children = b.children; for (const k of a.children) k.parent = a;
+    b.dead = true; b.parent = null;
+  };
+  for (let changed = true, guard = 0; changed && guard < 50; guard++) {
+    changed = false;
+    if (S.minDaughter > 0) for (const m of live()) if (m.children.length >= 2)
+      for (const k of [...m.children]) if (!k.children.length && spanH(k) < S.minDaughter && !lostFree(k)) { detach(k); info.short++; changed = true; }
+    if (S.minCycle > 0) for (const c of live()) if (c.parent && c.children.length && spanH(c) < S.minCycle) {
+      for (const k of [...c.children]) detach(k);
+      detach(c); info.soon++; changed = true;
+    }
+    for (const m of live()) if (m.children.length === 1 && !m.dead) { merge(m, m.children[0]); changed = true; }
+  }
+}
 // Fucci_Tools names: founders 1, 2, … in order of appearance; daughters a, b (then c …) in order of appearance and position
 function nameCells() {
   const roots = cells.filter(c => !c.parent).sort((p, q) => p.frames[0] - q.frames[0] || p.y[0] - q.y[0] || p.x[0] - q.x[0]);
@@ -596,7 +634,8 @@ function nameCells() {
 /* ---------------- settings and update ---------------- */
 function readSettings() {
   const num = (id, d) => { const v = parseFloat($(id).value); return Number.isFinite(v) ? v : d; };
-  S = { dt: Math.max(1e-3, num('dt', 20)), cal: Math.max(1e-6, num('cal', 1)), preset: $('preset').value, repair: $('repair').checked, splitRunning: $('splitRunning').checked,
+  S = { dt: Math.max(1e-3, num('dt', 20)), cal: Math.max(1e-6, num('cal', 1)), preset: $('preset').value, repair: $('repair').checked, splitRunning: $('splitRunning').checked, addDiv: $('addDiv').checked,
+    minCycle: Math.max(0, num('minCycle', 6)), minDaughter: Math.max(0, num('minDaughter', 2)),
     fucciGate: $('fucciGate').checked, greenMin: num('greenMin', 0.25), endPeak: $('endPeak').checked, g1Gate: $('g1Gate').checked, g1Min: Math.max(0, num('g1Min', G1_MIN_DEFAULT)), maxGap: Math.max(1, Math.round(num('maxGap', 2))), maxDist: Math.max(0, num('maxDist', 40)), minLen: Math.max(2, Math.round(num('minLen', 10))),
     exportSet: $('exportSet').value, ciliaFeat: $('ciliaFeat').value, ciliaMax: Math.max(0, num('ciliaMax', 10)), ch: {}, plot: {} };
   for (const r of ROLES) {
@@ -635,6 +674,13 @@ function update() {
   const comp = cells.filter(c => c.complete);
   $('dataSummary').innerHTML = `<b>${base.length}</b> tracks · ${base.reduce((s, t) => s + t.frames.length, 0).toLocaleString()} points · ` +
     `${movieFrames[1]} frames · <b>${comp.length}</b> complete cycle${comp.length === 1 ? '' : 's'}`;
+  // most divisions inferred by repair, not found by the tracker: the trees are largely the page's guesses
+  // (a division the tracker also made, cut by the Fucci check and found again by repair with another partner, is the tracker's)
+  const pid = new Map(base.map(t => [t.id, t.parentId]));
+  const byRepair = (m, k) => (k.link === 'div' || k.link === 'split') && !m.src.includes(pid.get(k.src[0]));
+  const divs = cells.filter(c => c.children.length), added = divs.filter(c => c.children.some(k => byRepair(c, k))).length;
+  if (divs.length >= 10 && added > divs.length / 2)
+    $('dataSummary').innerHTML += `<div class="warn">${added} of ${divs.length} divisions were added by repair, not found by the tracker, so these lineages are largely inferred. Check some against the movie, or track with division detection (untick Add missed divisions to see the tracker's own).</div>`;
   $('exportBtn').disabled = $('analysisBtn').disabled = !cells.length;
   for (const v of ['lineage', 'branches']) dirty.add(v);
   render();
@@ -651,9 +697,9 @@ function render() {
 function viewLineage(el) {
   const dtH = S.dt / 60, comp = cells.filter(c => c.complete), cyc = comp.map(c => c.span * dtH);
   const res = [['Tracks', base.length], ['Cells after repair', cells.length], ['Lineages', cells.roots.length],
-    ['Divisions in TrackMate', info.tmDiv], ['Divisions added', `${info.div + info.split} <small>(${info.div} at track ends, ${info.split} beside a running track)</small>`],
-    ['TrackMate divisions cut', `${info.cut} <small>(failed the Fucci check)</small>`],
-    ['Gaps joined', info.join], ['Divisions rejected', `${info.rejected} <small>(candidates failing the Fucci or size check)</small>`], ['Complete cycles', comp.length], ...(info.cilia ? [['Cilia linked', `${info.cilia.linked} <small>of ${info.cilia.total} · ${fx(100 * info.cilia.withCil, 0)}% of cell frames have one</small>`]] : []), ['Cycle length', comp.length ? `${fx(mean(cyc))} <small>± ${fx(sd(cyc))} h</small>` : '–']]
+    ['Divisions in the tracking', info.tmDiv], ['Divisions added', `${info.div + info.split} <small>(${info.div} at track ends, ${info.split} beside a running track)</small>`],
+    ['Tracked divisions cut', `${info.cut} <small>(failed the Fucci check)</small>`],
+    ['Gaps joined', info.join], ['Divisions cut as implausible', `${info.soon + info.short} <small>(${info.soon} around a cell that divided again too soon, ${info.short} daughters followed too briefly)</small>`], ['Divisions rejected', `${info.rejected} <small>(candidates failing the Fucci or size check)</small>`], ['Complete cycles', comp.length], ...(info.cilia ? [['Cilia linked', `${info.cilia.linked} <small>of ${info.cilia.total} · ${fx(100 * info.cilia.withCil, 0)}% of cell frames have one</small>`]] : []), ['Cycle length', comp.length ? `${fx(mean(cyc))} <small>± ${fx(sd(cyc))} h</small>` : '–']]
     .map(([k, v]) => `<div><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
   let row = 0;
   const rects = [], solid = [], dashed = [], text = [], Y = new Map();

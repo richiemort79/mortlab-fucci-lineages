@@ -91,10 +91,13 @@
         <fieldset>
           <legend>Lineage repair</legend>
           <div class="ctl check"><input type="checkbox" id="repair" checked><label for="repair">Link missed divisions and gaps</label></div>
+          <div class="ctl check"><input type="checkbox" id="addDiv" checked><label for="addDiv">Add missed divisions</label></div>
           <div class="ctl check"><input type="checkbox" id="splitRunning" checked><label for="splitRunning">Split a track at a new cell beside it</label></div>
           <div class="ctl"><label for="maxGap">Max. gap (frames)</label><input type="number" id="maxGap" min="1" max="10" step="1" value="2"></div>
           <div class="ctl"><label for="maxDist">Max. distance (px)</label><input type="number" id="maxDist" min="1" step="1" value="40"></div>
-          <p class="hint">Added links are drawn dashed.</p>
+          <div class="ctl"><label for="minCycle">Min. time between divisions (h)</label><input type="number" id="minCycle" min="0" step="0.5" value="6"></div>
+          <div class="ctl"><label for="minDaughter">Min. daughter track (h)</label><input type="number" id="minDaughter" min="0" step="0.5" value="2"></div>
+          <p class="hint">Added links are drawn dashed. Untick Add missed divisions to keep only the tracker's. 0 h switches a check off.</p>
         </fieldset>
         <fieldset>
           <legend>Complete cycles</legend>
@@ -159,7 +162,16 @@
             stopped, nearest first. Two such tracks are taken as the daughters of a missed division; one is the same cell picked up again, and the
             two tracks are joined. Each new track is used only once. TrackMate also often carries a mother straight on into one of her daughters;
             a track that starts within the maximum distance of a cell that keeps going, within the gap after one of its points, is then taken as the
-            other daughter and the running track is divided there. Links added by repair are drawn dashed in the trees.</p>
+            other daughter and the running track is divided there. Links added by repair are drawn dashed in the trees. Untick <i>Add missed
+            divisions</i> to join gaps only, so every division in the trees is the tracker's own: this shows which parts of the lineages do not
+            depend on repair.</p>
+            <p>Every division, the tracker's or one added by repair, is then checked for plausibility. Segmentation that splits a nucleus for a
+            frame or two, or a track that breaks and restarts beside another cell, can look like a division, and the short pieces it leaves can
+            be taken for daughters that seem to divide again soon after. Two rules from biology, not from any one dataset: a cell born at a
+            division cannot divide again within the <i>minimum time between divisions</i> (default 6 h; both divisions around such a cell are cut,
+            as either could be the false one), and both daughters must be followed for at least the <i>minimum daughter track</i> (default 2 h),
+            unless a daughter is lost at the end of the movie or at the edge of the field. A mother left with one daughter is joined to her as
+            one cell. Cut pieces are kept as tracks of their own, and the counts are given under the trees.</p>
           </section>
           <section>
             <h4>Complete cycles and export</h4>
@@ -217,6 +229,6 @@
 })();
 </script>
 <script src="plot.js?v=202612111444"></script>
-<script src="app.js?v=202612141500"></script>
+<script src="app.js?v=202612141700"></script>
 </body>
 </html>
