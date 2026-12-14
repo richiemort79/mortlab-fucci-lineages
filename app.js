@@ -431,6 +431,50 @@ const divOk = (c, k, kids = []) => {
   const g = greenEnd(c, k);
   return g >= S.greenMin && kids.every(d => kidGreen(d) < Math.min(S.greenMin, 0.5 * g));
 };
+// Phase order: a cell followed from one division to the next passes through G1, where Cdt1 (red) builds up, before
+// Geminin (green) rises. A piece of track cut out of S/G2 by false divisions, or one that jumps between cells, does not.
+// The test is scale-free, so it does not depend on a dataset's brightness or normalisation: before green onset (the
+// first frame at least halfway from the track's green minimum to its peak, taken after any green left over from the
+// mother), the red running mean over ~1 h must rise above its lowest value in the track by g1Min × the standard error of
+// that mean, estimated from the track's own frame-to-frame noise. It does not ask how high red gets, only whether it
+// clearly rises, so dim cells pass and noise alone does not.
+// This is a heuristic, kept in g1Score and G1_MIN_DEFAULT so it can be changed or replaced (e.g. by a hidden Markov
+// model of the phases) in one place. It only decides which cells count as complete cycles; every track is still kept,
+// drawn and exported with "with a division" or "all", so cells that do something else (a G2 arrest, endoreplication) can
+// still be studied, and the check can be switched off (Complete cycles › Pass through G1).
+// Calibration (Dec 2026), lowest score among the true complete cycles of each test set:
+//   simulated, 5% noise: Fucci(SA) 38, H2B-Fucci(SA) 34, Fucci(CA) 34, H1.0-Fucci(CA) 35, Qucci 27, Arl13b-Fucci2a 41
+//   simulated Fucci(SA), 20% noise (the simulator's maximum): 12.1 linked, 12.1 with TrackMate-like gaps
+//   real hand-tracked Arl13b-Fucci2a (examples/real): 46
+//   noise alone: about 3 (the spread of a running mean of pure noise over a typical track)
+// The default, 10, sits below the noisiest true cycles and well above noise. It was not tuned on user data: on one
+// FluoroFate movie it removed 13 of 80 "complete" cycles, 12 of them 4–11 h pieces with no clear G1.
+const G1_MIN_DEFAULT = 10;
+const levRaw = (c, k, i) => { const s = scale[k], v = c.m[S.ch[k] - 1][i]; return s && Number.isFinite(v) ? (v - s[0]) / (s[1] - s[0] || 1) : NaN; };
+function noiseSD(a) {
+  const res = [];
+  for (let i = 1; i < a.length - 1; i++) if (Number.isFinite(a[i - 1] + a[i] + a[i + 1])) res.push(Math.abs(a[i] - (a[i - 1] + a[i + 1]) / 2));
+  if (!res.length) return NaN;
+  res.sort((p, q) => p - q);
+  return res[res.length >> 1] * 1.4826 / Math.sqrt(1.5);   // robust SD of the residual from a straight line through the neighbours
+}
+function g1Score(c) {
+  const n = c.frames.length;
+  if (n < 4 || !scale.red || !scale.green) return Infinity;
+  const g = c.frames.map((_, i) => gMed(c, i));
+  let m = 0;
+  for (let i = 0; i < Math.max(1, n >> 1); i++) if (g[i] < g[m]) m = i;
+  const top = Math.max(...g.slice(m));
+  let on = n - 1;
+  for (let i = m; i < n; i++) if (g[i] >= g[m] + 0.5 * (top - g[m])) { on = i; break; }
+  const r = c.frames.map((_, i) => levRaw(c, 'red', i)), w = Math.max(3, Math.round(60 / S.dt));
+  const rm = r.map((_, i) => { let s = 0, k = 0; for (let j = Math.max(0, i - (w >> 1)); j <= Math.min(n - 1, i + (w >> 1)); j++) if (Number.isFinite(r[j])) { s += r[j]; k++; } return k ? s / k : NaN; });
+  const ok = rm.filter(Number.isFinite);
+  if (!ok.length) return 0;
+  const rise = Math.max(...rm.slice(0, on + 1).filter(Number.isFinite), -Infinity) - Math.min(...ok);
+  const se = Math.max(noiseSD(r), 1e-4) / Math.sqrt(w);
+  return rise / se;
+}
 // size check: a daughter has at least a fifth of her mother's usual nuclear area (smaller objects are segmentation fragments)
 const medArea = (c, k = c.frames.length - 1) => { const a = c.area.slice(0, k + 1).filter(v => v > 0).sort((p, q) => p - q); return a.length ? a[a.length >> 1] : 0; };
 const sizeOk = (m, k, kids) => { const ma = medArea(m, k); return !ma || kids.every(d => !(d.area[0] > 0) || d.area[0] >= 0.2 * ma); };
@@ -531,7 +575,9 @@ function buildLineage() {
   };
   for (const c of cells) {
     c.endPeak = endsAtPeak(c);
-    c.complete = !!c.parent && !!c.parent.divOk && c.span >= S.minLen && (c.children.length >= 2 && !!c.divOk || c.endPeak);
+    c.g1 = g1Score(c);
+    c.complete = !!c.parent && !!c.parent.divOk && c.span >= S.minLen && (c.children.length >= 2 && !!c.divOk || c.endPeak) &&
+      (!S.g1Gate || c.g1 >= S.g1Min);
   }
   nameCells();
 }
@@ -551,7 +597,7 @@ function nameCells() {
 function readSettings() {
   const num = (id, d) => { const v = parseFloat($(id).value); return Number.isFinite(v) ? v : d; };
   S = { dt: Math.max(1e-3, num('dt', 20)), cal: Math.max(1e-6, num('cal', 1)), preset: $('preset').value, repair: $('repair').checked, splitRunning: $('splitRunning').checked,
-    fucciGate: $('fucciGate').checked, greenMin: num('greenMin', 0.25), endPeak: $('endPeak').checked, maxGap: Math.max(1, Math.round(num('maxGap', 2))), maxDist: Math.max(0, num('maxDist', 40)), minLen: Math.max(2, Math.round(num('minLen', 10))),
+    fucciGate: $('fucciGate').checked, greenMin: num('greenMin', 0.25), endPeak: $('endPeak').checked, g1Gate: $('g1Gate').checked, g1Min: Math.max(0, num('g1Min', G1_MIN_DEFAULT)), maxGap: Math.max(1, Math.round(num('maxGap', 2))), maxDist: Math.max(0, num('maxDist', 40)), minLen: Math.max(2, Math.round(num('minLen', 10))),
     exportSet: $('exportSet').value, ciliaFeat: $('ciliaFeat').value, ciliaMax: Math.max(0, num('ciliaMax', 10)), ch: {}, plot: {} };
   for (const r of ROLES) {
     const c = +$('ch-' + r.k).value;
@@ -682,12 +728,15 @@ function buildTable() {
   for (const r of cells.roots.filter(keepRoot)) {
     (function walk(c) {
       c.frames.forEach((f, i) => rows.push([num++, img, c.name, c.parent ? 0 : 1, f, +c.x[i].toFixed(2), +c.y[i].toFixed(2), ...c.m.map(a => a[i]),
-        ...(cil ? [+c.cx[i].toFixed(2), +c.cy[i].toFixed(2), c.cd[i], c.cl[i]] : [])]));
+        ...(cil ? [+c.cx[i].toFixed(2), +c.cy[i].toFixed(2), c.cd[i], c.cl[i]] : []), c.complete ? 1 : 0]));
       c.children.forEach(walk);
     })(r);
   }
   const hdr = [' ', 'Image_ID', 'Track', 'Mother?', 'Frame', 'X', 'Y', ...Array.from({ length: C }, (_, c) => `Ch${c + 1}_Mean`),
-    ...(cil ? ['Cilia_COMX', 'Cilia_COMY', 'Distance_to_Cilia_(um)', 'Length'] : [])];
+    ...(cil ? ['Cilia_COMX', 'Cilia_COMY', 'Distance_to_Cilia_(um)', 'Length'] : []),
+    // this page's verdict, so the analysis page uses the same complete cycles (it has no Fucci check, G1 test or minimum
+    // length of its own for lineage tables); last, so programs that read Fucci_Tools columns by position are unaffected
+    'Complete_Cycle'];
   return { name: img.replace(/\.(tif|tiff)$/i, '') + '_Results.csv', csv: toCSV(hdr, rows) };
 }
 function exportTable() { const t = buildTable(); download(t.name, t.csv, 'text/csv'); }

@@ -102,7 +102,9 @@
           <div class="ctl"><label for="greenMin">Green level</label><input type="number" id="greenMin" min="0" max="1" step="0.05" value="0.25"></div>
           <div class="ctl check"><input type="checkbox" id="endPeak"><label for="endPeak">A track ending at peak green divided</label></div>
           <div class="ctl"><label for="minLen">Min. length (frames)</label><input type="number" id="minLen" min="2" step="1" value="10"></div>
-          <p class="hint">Green: level (0–1) a mother must reach; her daughters must start below it and below half her peak.</p>
+          <div class="ctl check"><input type="checkbox" id="g1Gate" checked><label for="g1Gate">Pass through G1</label></div>
+          <div class="ctl"><label for="g1Min">G1 red rise (× noise)</label><input type="number" id="g1Min" min="0" step="1" value="10"></div>
+          <p class="hint">Green: level (0–1) a mother must reach; her daughters must start below it and below half her peak. G1: red must clearly rise before green does.</p>
         </fieldset>
         <fieldset>
           <legend>Export</legend>
@@ -170,10 +172,20 @@
             stays as green as before, so it fails. TrackMate's own divisions that fail are cut before repair, so the mother can be
             rejoined to the track that carries on. Divisions added by repair must also pass a size check: each daughter at least a
             fifth of her mother's nuclear area, as smaller objects are segmentation fragments.</p>
+            <p>With <i>Pass through G1</i> on, a complete cycle must also go through the phases in order: red (Cdt1, G1) must clearly
+            rise before green (Geminin) does. Pieces of track cut out of S/G2 by false divisions, or tracks that jump between cells, fail.
+            The test does not use a fixed intensity, so it works the same whatever a dataset's brightness: over the frames before green
+            onset (the first frame halfway from the green minimum to its peak, after any green left over from the mother), the 1 h running
+            mean of red must rise above its lowest value in the track by at least the set multiple (10) of the standard error of that mean,
+            estimated from the track's own frame-to-frame noise. Noise alone reaches about 3; true cycles in simulated movies score at least
+            12 at the simulator's highest noise and about 30 or more at normal noise. This is a heuristic: it decides only which cells count as
+            complete cycles. Every track is still drawn and can be exported (<i>with a division</i> or <i>all</i>), so cells that do something
+            else, such as arresting in G2, can still be studied, and the check can be switched off.</p>
             <p>The export
             names the cells as Fucci_Tools does (founder 1, daughters 1a and 1b, then 1aa, 1ab, …), with <code>Mother?</code> = 1 for
-            founders, frames from 1 and positions in pixels, so the analysis page rebuilds the lineages and picks out the complete cycles
-            itself. A movie shorter than the cell cycle has few or no complete cycles; export the lineages with a division instead, to
+            founders, frames from 1 and positions in pixels, so the analysis page rebuilds the lineages. A last column,
+            <code>Complete_Cycle</code> (1 or 0), records which cells this page counts as complete cycles, and the analysis page uses it, so
+            both pages agree. A movie shorter than the cell cycle has few or no complete cycles; export the lineages with a division instead, to
             follow mothers up to a division that passed the Fucci check and their daughters after it.</p>
             <p>Tracks tracked by hand, as in a Fucci_Tools table, follow each daughter to her own division but not her daughters. Tick
             <i>A track ending at peak green divided</i> to count such a daughter as complete: her track must end before the movie
@@ -205,6 +217,6 @@
 })();
 </script>
 <script src="plot.js?v=202612111444"></script>
-<script src="app.js?v=202612131700"></script>
+<script src="app.js?v=202612141500"></script>
 </body>
 </html>
