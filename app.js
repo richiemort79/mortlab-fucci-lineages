@@ -501,6 +501,7 @@ function splitCell(a, k) {    // a divided after its point k: the rest of the tr
   a.children = [d];
   return d;
 }
+const endPt = c => { const i = c.frames.length - 1; return { f: c.frames[i], x: c.x[i], y: c.y[i] }; };   // where a mother was last seen
 function buildLineage() {
   const B = base.map(newCell), byId = new Map(B.map(b => [b.id, b]));
   base.forEach((t, i) => { const p = t.parentId != null && byId.get(t.parentId); if (p) { B[i].parent = p; B[i].link = 'tm'; p.children.push(B[i]); } });
@@ -508,7 +509,7 @@ function buildLineage() {
   // TrackMate's own divisions get the same Fucci check; one that fails is cut, so repair can treat the mother as a cell
   // that was lost (often a daughter is really the mother carrying on)
   for (const b of B) if (b.children.length && !divOk(b, b.frames.length - 1, b.children.map(k => [k, 0]))) {
-    for (const k of b.children) { k.parent = null; k.link = null; }
+    for (const k of b.children) { k.parent = null; k.link = null; k.cutFrom = endPt(b); }
     b.children = []; info.cut++;
   }
   const [f0, f1] = movieFrames;
@@ -598,7 +599,7 @@ function pruneDivisions(B) {
   const e = S.maxDist;
   const spanH = c => (lastF(c) - c.frames[0] + 1) * dtH;
   const lostFree = c => { const i = c.frames.length - 1; return lastF(c) >= f1 || c.x[i] - X0 < e || X1 - c.x[i] < e || c.y[i] - Y0 < e || Y1 - c.y[i] < e; };
-  const detach = k => { const m = k.parent; m.children = m.children.filter(q => q !== k); k.parent = null; k.link = null; };
+  const detach = k => { const m = k.parent; m.children = m.children.filter(q => q !== k); k.parent = null; k.link = null; k.cutFrom = endPt(m); };
   const merge = (a, b) => {   // b carries a on: one cell
     if (b.frames[0] - lastF(a) > 1) a.gaps.push(a.frames.length);
     for (const k of PER) if (a[k]) a[k].push(...b[k]);
@@ -681,7 +682,7 @@ function update() {
   const divs = cells.filter(c => c.children.length), added = divs.filter(c => c.children.some(k => byRepair(c, k))).length;
   if (divs.length >= 10 && added > divs.length / 2)
     $('dataSummary').innerHTML += `<div class="warn">${added} of ${divs.length} divisions were added by repair, not found by the tracker, so these lineages are largely inferred. Check some against the movie, or track with division detection (untick Add missed divisions to see the tracker's own).</div>`;
-  $('exportBtn').disabled = $('analysisBtn').disabled = !cells.length;
+  $('exportBtn').disabled = $('analysisBtn').disabled = $('mdfBtn').disabled = !cells.length;
   for (const v of ['lineage', 'branches']) dirty.add(v);
   render();
 }
@@ -767,13 +768,13 @@ function showTrace(c) {
 function buildTable() {
   const C = base[0].m.length, img = inp.stack ? inp.stack.name : inp.tracks.name.replace(/\.(csv|txt|xml)$/i, '');
   const cil = !!(inp.cilia && cells.length && cells[0].cl);   // Fucci_Tools cilia columns; 0 where a cell has no cilium
+  // frames are written from 1, as in Fucci_Tools and ImageJ (TrackMate and FluoroFate count from 0)
   // all lineages; those with a division (every division left has passed the Fucci check, if it is on); or with a complete cycle
-  const keepRoot = r => S.exportSet === 'all' || (function any(c) { return (S.exportSet === 'div' ? c.children.length > 0 : c.complete) || c.children.some(any); })(r);
-  const rows = [];
+  const rows = [], off = frameOff();
   let num = 1;
   for (const r of cells.roots.filter(keepRoot)) {
     (function walk(c) {
-      c.frames.forEach((f, i) => rows.push([num++, img, c.name, c.parent ? 0 : 1, f, +c.x[i].toFixed(2), +c.y[i].toFixed(2), ...c.m.map(a => a[i]),
+      c.frames.forEach((f, i) => rows.push([num++, img, c.name, c.parent ? 0 : 1, f + off, +c.x[i].toFixed(2), +c.y[i].toFixed(2), ...c.m.map(a => a[i]),
         ...(cil ? [+c.cx[i].toFixed(2), +c.cy[i].toFixed(2), c.cd[i], c.cl[i]] : []), c.complete ? 1 : 0]));
       c.children.forEach(walk);
     })(r);
@@ -786,6 +787,56 @@ function buildTable() {
   return { name: img.replace(/\.(tif|tiff)$/i, '') + '_Results.csv', csv: toCSV(hdr, rows) };
 }
 function exportTable() { const t = buildTable(); download(t.name, t.csv, 'text/csv'); }
+const frameOff = () => movieFrames[0] < 1 ? 1 - movieFrames[0] : 0;
+const keepRoot = r => S.exportSet === 'all' || (function any(c) { return (S.exportSet === 'div' ? c.children.length > 0 : c.complete) || c.children.some(any); })(r);
+
+// MTrackJ data file of the lineages, to check the tracking on the movie in ImageJ (Plugins › Tracking › MTrackJ › Load).
+// It numbers cells as the analysis page's phase-call file does, so the two can be shown together (Load one, Import the
+// other): each family is a cluster numbered as in the table (3, 3a, 3b … → cluster 3), and in it the founder is track 1
+// and the daughters of track k are 2k (a) and 2k + 1 (b), so 3a is track 2 and 3b track 3 (in the phase-call file their
+// runs are 21, 22 … and 31, 32 …). A cell named with a third daughter letter (c …) gets a cluster of its own. Cells are
+// cyan if they are a complete cycle and grey if not. The last cluster holds the divisions, each a two-point track from
+// where the mother was last seen to the daughter's first point: white if the tracking gave it, magenta if repair added
+// it, orange if it was cut (failed the Fucci check, or too soon or too short to be real). Same lineages as the table
+// export; coordinates are the table's pixels; frames from 1. Written in the MTrackJ 1.5.1 format.
+const MDF_COL = { complete: '00E5FF', other: 'A0A0A0', tracked: 'FFFFFF', repair: 'FF00FF', cut: 'FF8C00' };
+function exportMdf() {
+  const img = inp.stack ? inp.stack.name : inp.tracks.name.replace(/\.(csv|txt|xml)$/i, ''), off = frameOff();
+  const pid = new Map(base.map(t => [t.id, t.parentId]));
+  const byRepair = (m, k) => (k.link === 'div' || k.link === 'split') && !m.src.includes(pid.get(k.src[0]));
+  const fams = new Map(), kept = new Set();
+  let top = 0, extra = 0;
+  const roots = cells.roots.filter(keepRoot);
+  for (const r of roots) top = Math.max(top, +r.name);
+  for (const r of roots) (function walk(c) {
+    kept.add(c);
+    const m = /^(\d+)([ab]*)$/.exec(c.name);
+    const fam = m ? +m[1] : top + ++extra, id = m ? [...m[2]].reduce((k, l) => 2 * k + (l === 'b' ? 1 : 0), 1) : 1;
+    if (!fams.has(fam)) fams.set(fam, []);
+    fams.get(fam).push({ c, id });
+    c.children.forEach(walk);
+  })(r);
+  const P = (p, f, x, y) => `Point ${p} ${(+x).toFixed(1)} ${(+y).toFixed(1)} 1.0 ${(f + off).toFixed(1)} 1.0`;
+  const L = ['MTrackJ 1.5.1 Data File', 'Displaying true true true 1 2 0 0 100 10 0 0 0 2 1 12 0 true false false false', 'Assembly 1 FFFFFF'];
+  for (const [fam, list] of [...fams].sort((a, b) => a[0] - b[0])) {
+    L.push(`Cluster ${fam} FFFFFF`);
+    for (const { c, id } of list.sort((a, b) => a.id - b.id)) {
+      L.push(`Track ${id} ${c.complete ? MDF_COL.complete : MDF_COL.other} true`);
+      c.frames.forEach((f, i) => L.push(P(i + 1, f, c.x[i], c.y[i])));
+    }
+  }
+  const links = [];
+  for (const c of kept) {
+    if (c.parent) { const e = endPt(c.parent); links.push([byRepair(c.parent, c) ? MDF_COL.repair : MDF_COL.tracked, e, c]); }
+    if (c.cutFrom) links.push([MDF_COL.cut, c.cutFrom, c]);
+  }
+  if (links.length) {
+    L.push(`Cluster ${Math.max(top + extra, ...fams.keys()) + 1} FFFFFF`);
+    links.forEach(([col, e, c], n) => L.push(`Track ${n + 1} ${col} true`, P(1, e.f, e.x, e.y), P(2, c.frames[0], c.x[0], c.y[0])));
+  }
+  L.push('End of MTrackJ Data File');
+  download(img.replace(/\.(tif|tiff)$/i, '') + '_lineages.mdf', L.join('\n') + '\n', 'text/plain');
+}
 
 // Open the table in the analysis page, with this page's time step, pixel size, reporter and channels. The analysis page
 // opens in a new tab and asks for the table once it has loaded ('fucci-ready'); the table is then passed to it directly, so
@@ -870,6 +921,7 @@ async function getExample(name) {
   }
 }
 $('exportBtn').addEventListener('click', exportTable);
+$('mdfBtn').addEventListener('click', exportMdf);
 $('analysisBtn').addEventListener('click', openInAnalysis);
 $('tabs').addEventListener('click', e => {
   const b = e.target.closest('button[data-v]');

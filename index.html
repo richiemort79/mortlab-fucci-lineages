@@ -115,6 +115,7 @@
             <option value="complete" selected>with a complete cycle</option><option value="div">with a division</option><option value="all">all</option></select></div>
           <button type="button" class="subbtn primary" id="exportBtn" disabled>Download Fucci_Tools table</button>
           <button type="button" class="subbtn primary" id="analysisBtn" disabled>Open in the analysis page</button>
+          <button type="button" class="subbtn" id="mdfBtn" disabled title="Overlay the lineages on the movie in ImageJ (MTrackJ)">Download MTrackJ overlay</button>
           <div class="ctl"><label for="theme">Plot background</label><select id="theme"><option value="dark">Dark</option><option value="light">White</option></select></div>
         </fieldset>
       </aside>
@@ -199,6 +200,13 @@
             <code>Complete_Cycle</code> (1 or 0), records which cells this page counts as complete cycles, and the analysis page uses it, so
             both pages agree. A movie shorter than the cell cycle has few or no complete cycles; export the lineages with a division instead, to
             follow mothers up to a division that passed the Fucci check and their daughters after it.</p>
+            <p><b>Download MTrackJ overlay</b> saves the same lineages as an MTrackJ file, to check the tracking on the movie in ImageJ
+            (Plugins › Tracking › MTrackJ › Load). Each family is a cluster numbered as in the table, and in it the founder is track 1 and the
+            daughters of track <i>k</i> are 2<i>k</i> (a) and 2<i>k</i>+1 (b), so 3a is track 2 and 3b track 3 of cluster 3. Cells are cyan if they are
+            a complete cycle and grey if not. The last cluster holds the divisions, each drawn from where the mother was last seen to the
+            daughter's first point: white if the tracking found it, magenta if repair added it, orange if it was cut (it failed the Fucci check,
+            or came too soon or lasted too briefly). The analysis page's MTrackJ file of the phase calls uses the same numbers (3a's runs of
+            one call are tracks 21, 22 …), so Import it on top to see the calls and the lineages together.</p>
             <p>Tracks tracked by hand, as in a Fucci_Tools table, follow each daughter to her own division but not her daughters. Tick
             <i>A track ending at peak green divided</i> to count such a daughter as complete: her track must end before the movie
             does, with green (median of 3 frames) at least the set level and at 80% or more of its late-cycle peak in the last four
@@ -229,6 +237,6 @@
 })();
 </script>
 <script src="plot.js?v=202612111444"></script>
-<script src="app.js?v=202612141700"></script>
+<script src="app.js?v=202612151300"></script>
 </body>
 </html>
