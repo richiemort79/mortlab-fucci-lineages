@@ -42,6 +42,8 @@ main .wrap { padding-top: 1.1em; padding-bottom: 1.5em; }
 @media (max-width: 921.98px) { main .wrap { padding-top: 1em; } }
 h1 { font-size: 1.6rem; font-weight: 600; line-height: 1.3; margin: 0 0 0.15em; color: #f0f0f0; }
 .intro { margin: 0 0 0.8em; color: #c9c9c9; font-size: 0.9rem; line-height: 1.5; }
+.notice { margin: 0 0 1em; padding: 5px 12px; border-left: 3px solid #ffb35c; background: #161616; border-radius: 3px; color: #c9c9c9; font-size: 0.82rem; line-height: 1.5; }
+.notice b { color: #ffb35c; font-weight: 600; }
 
 footer { text-align: center; font-size: 1rem; }
 footer .wrap { min-height: 60px; display: flex; align-items: center; justify-content: center; padding-top: 1em; padding-bottom: 1em; }

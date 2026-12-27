@@ -18,6 +18,8 @@ On the way it:
 
 Built by [The Mort Lab](https://wp.lancs.ac.uk/mortlab/) at Lancaster University.
 
+> **Research software: use at your own risk.** Read *About the method* on the page for the method and its limits, and check the lineages against your movies before relying on the results.
+
 ## What counts as a complete cycle
 
 A cell followed from the division that made it to its own division, at least the minimum length, where:
