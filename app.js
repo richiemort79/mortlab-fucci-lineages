@@ -443,9 +443,9 @@ const divOk = (c, k, kids = []) => {
 // drawn and exported with "with a division" or "all", so cells that do something else (a G2 arrest, endoreplication) can
 // still be studied, and the check can be switched off (Complete cycles › Pass through G1).
 // Calibration (Dec 2026), lowest score among the true complete cycles of each test set:
-//   simulated, 5% noise: Fucci(SA) 38, H2B-Fucci(SA) 34, Fucci(CA) 34, H1.0-Fucci(CA) 35, Qucci 27, Arl13b-Fucci2a 41
+//   simulated, 5% noise: Fucci(SA) 38, H2B-Fucci(SA) 34, Fucci(CA) 34, H1.0-Fucci(CA) 35, Qucci 27, Arl13b-Fucci(SA) 41
 //   simulated Fucci(SA), 20% noise (the simulator's maximum): 12.1 linked, 12.1 with TrackMate-like gaps
-//   real hand-tracked Arl13b-Fucci2a (examples/real): 46
+//   real hand-tracked Arl13b-Fucci(SA) (examples/real): 46
 //   noise alone: about 3 (the spread of a running mean of pure noise over a typical track)
 // The default, 10, sits below the noisiest true cycles and well above noise. It was not tuned on user data: on one
 // FluoroFate movie it removed 13 of 80 "complete" cycles, 12 of them 4–11 h pieces with no clear G1.
@@ -690,7 +690,7 @@ function render() {
   if (!dirty.has(activeView)) return;
   dirty.delete(activeView);
   const el = $('v-' + activeView);
-  if (!cells.length) { el.innerHTML = '<div class="panel empty">Load TrackMate output (the XML file, or the spots and edges tables) or FluoroFate\'s per-frame cells table, or choose an example.</div>'; return; }
+  if (!cells.length) { el.innerHTML = '<div class="panel empty">Load TrackMate or FluoroFate tracks, or choose an example.</div>'; return; }
   (activeView === 'lineage' ? viewLineage : viewCells)(el);
 }
 
@@ -698,10 +698,10 @@ function render() {
 function viewLineage(el) {
   const dtH = S.dt / 60, comp = cells.filter(c => c.complete), cyc = comp.map(c => c.span * dtH);
   const res = [['Tracks', base.length], ['Cells after repair', cells.length], ['Lineages', cells.roots.length],
-    ['Divisions in the tracking', info.tmDiv], ['Divisions added', `${info.div + info.split} <small>(${info.div} at track ends, ${info.split} beside a running track)</small>`],
-    ['Tracked divisions cut', `${info.cut} <small>(failed the Fucci check)</small>`],
-    ['Gaps joined', info.join], ['Divisions cut as implausible', `${info.soon + info.short} <small>(${info.soon} around a cell that divided again too soon, ${info.short} daughters followed too briefly)</small>`], ['Divisions rejected', `${info.rejected} <small>(candidates failing the Fucci or size check)</small>`], ['Complete cycles', comp.length], ...(info.cilia ? [['Cilia linked', `${info.cilia.linked} <small>of ${info.cilia.total} · ${fx(100 * info.cilia.withCil, 0)}% of cell frames have one</small>`]] : []), ['Cycle length', comp.length ? `${fx(mean(cyc))} <small>± ${fx(sd(cyc))} h</small>` : '–']]
-    .map(([k, v]) => `<div><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
+    ['Divisions in the tracking', info.tmDiv], ['Divisions added', info.div + info.split, `${info.div} at track ends, ${info.split} beside a running track`],
+    ['Tracked divisions cut', info.cut, 'Failed the Fucci check'],
+    ['Gaps joined', info.join], ['Implausible divisions cut', info.soon + info.short, `${info.soon} around a cell that divided again too soon, ${info.short} daughters followed too briefly`], ['Divisions rejected', info.rejected, 'Candidates failing the Fucci or size check'], ['Complete cycles', comp.length], ...(info.cilia ? [['Cilia linked', `${info.cilia.linked} <small>of ${info.cilia.total} · ${fx(100 * info.cilia.withCil, 0)}% of cell frames have one</small>`]] : []), ['Cycle length', comp.length ? `${fx(mean(cyc))} <small>± ${fx(sd(cyc))} h</small>` : '–']]
+    .map(([k, v, tip]) => `<div><div class="k"${tip ? ` title="${tip}"` : ''}>${k}</div><div class="v">${v}</div></div>`).join('');
   let row = 0;
   const rects = [], solid = [], dashed = [], text = [], Y = new Map();
   const place = c => {   // leaves in order, a mother centred between her daughters
@@ -727,7 +727,7 @@ function viewLineage(el) {
   const H = Math.min(6000, Math.max(160, row * 11 + 56));
   CSV.cycles = { name: 'Complete_cycles.csv', text: toCSV(['Track', 'First_frame', 'Last_frame', 'Cycle_h', 'Mother', 'Daughters', 'Division_at_start', 'Division_at_end'],
     comp.map(c => [c.name, c.frames[0], lastF(c), c.span * dtH, c.parent.name, c.children.map(k => k.name).join(' '), linkName(c.link), c.children.length ? linkName(c.children[0].link) : 'track ends at peak green'])) };
-  el.innerHTML = card('Lineage trees', `${cells.roots.length} lineages · colour: measured red and green · dashed: links added by repair`, csvTool('cycles', 'Complete cycles CSV') + figTools('pLin', 'Lineages'),
+  el.innerHTML = card('Lineage trees', `${cells.roots.length} lineages · dashed: links added by repair`, csvTool('cycles', 'Complete cycles CSV') + figTools('pLin', 'Lineages'),
     `<div class="ctlrow"><label><input type="checkbox" id="lLab" ${LIN.labels ? 'checked' : ''}> cell names (✓ complete cycle)</label></div><div class="results">${res}</div>` +
     svgPlot({ id: 'pLin', w: 820, h: H, m: { l: 20, r: LIN.labels ? 50 : 12 }, x: { min: -dtH, max: tMax + (LIN.labels ? 4 * dtH : 0), label: 'Time (h)' },
       y: { min: row, max: -0.8, ticks: [] }, layers: [{ segs: solid, w: 1 }, { segs: dashed, w: 1, dash: '3 2' }, { rects }, { text, fs: 8 }] }));
@@ -884,7 +884,7 @@ $('controls').addEventListener('change', e => {
 // simulated cells with known lineage, written as TrackMate tracks (tools/make_test_data.py)
 async function loadExample() {
   const ex = $('example').value, real = ex === 'real', withCilia = ex === 'arl' || ex === 'arlcilia' || real;   // simulated Arl13b loads with its cilia
-  // real: tracked Arl13b-Fucci2a cells (the analysis page's example), converted by tools/fucci_tools_to_trackmate.py
+  // real: tracked Arl13b-Fucci(SA) cells (the analysis page's example), converted by tools/fucci_tools_to_trackmate.py
   const name = real ? 'real/Arl13bCerulean-Fucci2a.xml' : withCilia ? `simulator/TrackMateSim_arl_${$('exampleErr').value}.xml` : `simulator/TrackMateSim_${ex}_${$('exampleErr').value}.csv`;
   const ciliaName = real ? 'real/Arl13bCerulean-Fucci2a_cilia_spots.csv' : 'simulator/TrackMateSim_arl_cilia_spots.csv';
   $('dataSummary').textContent = 'Loading example…';

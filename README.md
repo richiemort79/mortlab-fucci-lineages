@@ -40,7 +40,7 @@ two pages count the same cells as complete.
 
 The example menu loads:
 - **Simulated movies:** six Fucci reporters from the [Fucci simulator](https://richiemort79.github.io/mortlab-fucci-sim/), with the tracking errors TrackMate makes
-- **Real cells:** 24 hand-tracked Arl13b-Fucci2a cells with their cilia, converted to TrackMate output
+- **Real cells:** 24 hand-tracked Arl13b-Fucci(SA) cells with their cilia, converted to TrackMate output
 
 The examples load with the page opened from disk as well as online.
 

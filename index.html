@@ -6,7 +6,7 @@
 <title>TrackMate and FluoroFate Lineages – The Mort Lab</title>
 <link rel="icon" href="https://wp.lancs.ac.uk/mortlab/files/2019/11/cropped-logo-2-270x270.png">
 <!-- bump ?v=202612132300 whenever app.js, plot.js or style.css change, so a browser never pairs this page with a cached old script -->
-<link rel="stylesheet" href="style.css?v=202612271400">
+<link rel="stylesheet" href="style.css?v=202612280410">
 </head>
 <body>
 <header class="site-header">
@@ -35,40 +35,36 @@
 <main>
   <div class="wrap">
     <h1>TrackMate and FluoroFate lineages to Fucci_Tools</h1>
-    <p class="intro">Builds lineage trees from Fucci time-lapse movies tracked with
-      <a href="https://imagej.net/plugins/trackmate/" target="_blank" rel="noopener">TrackMate</a> (its XML file, or its spots and edges
-      tables) or <a href="https://github.com/isobelth/FluoroFate" target="_blank" rel="noopener">FluoroFate</a> (its per-frame cells table), finds the complete cell cycles and saves them as a
-      <a href="https://github.com/richiemort79/fucci_tools" target="_blank" rel="noopener">Fucci_Tools</a> results table for the
-      <a href="https://richiemort79.github.io/mortlab-fucci-analysis/">Fucci analysis page</a>. Files are read in your browser and never uploaded.</p>
-    <p class="notice"><b>Research software: use at your own risk.</b> Read <a href="#about" onclick="document.getElementById('about').open = true">About the method</a> for the method and its limits, and check the lineages against your movies before relying on the results.</p>
+    <p class="intro">Turns <a href="https://imagej.net/plugins/trackmate/" target="_blank" rel="noopener">TrackMate</a> or <a href="https://github.com/isobelth/FluoroFate" target="_blank" rel="noopener">FluoroFate</a> tracks
+      into lineages and a <a href="https://github.com/richiemort79/fucci_tools" target="_blank" rel="noopener">Fucci_Tools</a> table for the <a href="https://richiemort79.github.io/mortlab-fucci-analysis/">analysis page</a>. Files stay in your browser.</p>
+    <p class="notice"><b>Research software: use at your own risk.</b> Read <a href="#about" onclick="document.getElementById('about').open = true">About the method</a> and check the lineages against your movies.</p>
 
     <div class="app">
       <aside class="panel" id="controls">
         <fieldset>
           <legend>Data</legend>
-          <div id="drop" tabindex="0" role="button">Drop tracking files here<br>or click to choose (.xml, .csv, .txt)</div>
+          <div id="drop" tabindex="0" role="button" title="TrackMate XML, or its spots and edges CSVs together; or FluoroFate's per-frame cells CSV">Drop tracking files here<br>or click to choose</div>
           <input type="file" id="file" accept=".xml,.csv,.txt,.tsv,.tif,.tiff" multiple hidden>
-          <div id="dropCilia" tabindex="0" role="button">Cilia (optional): drop TrackMate<br>output for the segmented cilia</div>
+          <div id="dropCilia" tabindex="0" role="button" title="TrackMate output for the segmented cilia">Drop cilia tracks (optional)</div>
           <input type="file" id="fileCilia" accept=".xml,.csv,.txt" hidden>
           <div id="inputs"></div>
           <label for="example" class="exlabel">Or load example data</label>
             <select id="example">
               <option value="">Choose…</option>
               <optgroup label="Real cells">
-                <option value="real" title="24 tracks from 5 movies, 20 min frames, tracked by hand with Fucci_Tools (Ford et al. 2018), converted to TrackMate XML with a cilia spots table">Arl13b-Fucci2a</option>
+                <option value="real" title="Mouse fibroblasts: 24 tracks from 5 movies, 20 min frames, tracked by hand with Fucci_Tools (Ford et al. 2018), converted to TrackMate XML with a cilia spots table">Arl13b-Fucci(SA), NIH 3T3</option>
               </optgroup>
-              <optgroup label="Simulated (4 founders, 72 h)">
-                <option value="sa">Fucci(SA) / Fucci2a</option><option value="h2bsa">H2B-Fucci(SA)</option>
+              <optgroup label="Simulated">
+                <option value="sa">Fucci(SA)</option><option value="h2bsa">H2B-Fucci(SA)</option>
                 <option value="ca">Fucci(CA)</option><option value="h1ca">H1.0-Fucci(CA)</option>
-                <option value="qucci" title="2 founders, 110 h: grown to confluence, so cells enter G0">Qucci (to confluence)</option>
-                <option value="arl" title="With cilia: nuclei as a TrackMate XML file, cilia as a TrackMate spots table">Arl13b-Fucci2a</option>
-                <option value="sa_nd" title="The Fucci(SA) example plus 10 cells that never divide and stay red (arrested in G1), tracked for the whole movie: for comparing dividing cells with cells not seen to divide (the Around division tab)">Fucci(SA) + non-dividing cells</option>
+                <option value="qucci" title="Grown to confluence (110 h), so cells enter G0">Qucci</option>
+                <option value="arl" title="With cilia: nuclei as a TrackMate XML file, cilia as a TrackMate spots table">Arl13b-Fucci(SA)</option>
+                <option value="sa_nd" title="The Fucci(SA) example plus 10 cells arrested in G1">Fucci(SA) + non-dividing</option>
               </optgroup>
             </select>
-          <label for="exampleErr" class="exlabel">Tracking errors (simulated examples)</label><select id="exampleErr">
+          <label for="exampleErr" class="exlabel" title="Added to the simulated examples">Tracking errors</label><select id="exampleErr">
             <option value="linked">none</option><option value="nolink">divisions not linked</option>
             <option value="carry">mother carried into a daughter</option><option value="gaps" selected>carried, with gaps</option></select>
-          <p class="hint">TrackMate XML or spots + edges CSVs; or FluoroFate's per-frame cells CSV.</p>
           <div id="dataSummary">No data loaded.</div>
         </fieldset>
         <fieldset>
@@ -76,39 +72,35 @@
           <div class="ctl"><label for="dt">Time step (min)</label><input type="number" id="dt" min="0.01" step="any" value="20"></div>
           <div class="ctl"><label for="cal">Pixel size (µm/px)</label><input type="number" id="cal" min="0.0001" step="any" value="1"></div>
           <div class="ctl"><label for="preset">Reporter</label>
-            <select id="preset"><option value="sa">Fucci(SA) / Fucci2a</option><option value="h2bsa">H2B-Fucci(SA)</option><option value="ca">Fucci(CA)</option><option value="h1ca">H1.0-Fucci(CA)</option><option value="qucci">Qucci</option><option value="arl">Arl13b-Fucci2a</option></select></div>
+            <select id="preset"><option value="sa">Fucci(SA)</option><option value="h2bsa">H2B-Fucci(SA)</option><option value="ca">Fucci(CA)</option><option value="h1ca">H1.0-Fucci(CA)</option><option value="qucci">Qucci</option><option value="arl">Arl13b-Fucci(SA)</option></select></div>
         </fieldset>
         <fieldset>
-          <legend>Channels</legend>
+          <legend title="Image channel for each colour. Tick to plot.">Channels</legend>
           <div class="chmap" id="chmap"></div>
-          <p class="hint">Image channel for each colour. Tick to plot.</p>
         </fieldset>
         <fieldset id="ciliaCtl" hidden>
           <legend>Cilia</legend>
           <div class="ctl"><label for="ciliaFeat">Length from</label><select id="ciliaFeat"></select></div>
-          <div class="ctl"><label for="ciliaMax">Max. distance (µm)</label><input type="number" id="ciliaMax" min="0" step="any" value="10"></div>
-          <p class="hint">Each cilium goes to the nearest nucleus.</p>
+          <div class="ctl"><label for="ciliaMax" title="Each cilium goes to the nearest nucleus within this distance">Max. distance (µm)</label><input type="number" id="ciliaMax" min="0" step="any" value="10"></div>
         </fieldset>
         <fieldset>
           <legend>Lineage repair</legend>
-          <div class="ctl check"><input type="checkbox" id="repair" checked><label for="repair">Link missed divisions and gaps</label></div>
-          <div class="ctl check"><input type="checkbox" id="addDiv" checked><label for="addDiv">Add missed divisions</label></div>
-          <div class="ctl check"><input type="checkbox" id="splitRunning" checked><label for="splitRunning">Split a track at a new cell beside it</label></div>
+          <div class="ctl check"><input type="checkbox" id="repair" checked><label for="repair" title="Added links are drawn dashed">Link missed divisions and gaps</label></div>
+          <div class="ctl check"><input type="checkbox" id="addDiv" checked><label for="addDiv" title="Untick to keep only the tracker's divisions">Add missed divisions</label></div>
+          <div class="ctl check"><input type="checkbox" id="splitRunning" checked><label for="splitRunning">Split at a new cell beside it</label></div>
           <div class="ctl"><label for="maxGap">Max. gap (frames)</label><input type="number" id="maxGap" min="1" max="10" step="1" value="2"></div>
           <div class="ctl"><label for="maxDist">Max. distance (px)</label><input type="number" id="maxDist" min="1" step="1" value="40"></div>
-          <div class="ctl"><label for="minCycle">Min. time between divisions (h)</label><input type="number" id="minCycle" min="0" step="0.5" value="6"></div>
-          <div class="ctl"><label for="minDaughter">Min. daughter track (h)</label><input type="number" id="minDaughter" min="0" step="0.5" value="2"></div>
-          <p class="hint">Added links are drawn dashed. Untick Add missed divisions to keep only the tracker's. 0 h switches a check off.</p>
+          <div class="ctl"><label for="minCycle" title="Shortest time between divisions. 0 switches this check off.">Min. cycle (h)</label><input type="number" id="minCycle" min="0" step="0.5" value="6"></div>
+          <div class="ctl"><label for="minDaughter" title="Shortest daughter track. 0 switches this check off.">Min. daughter (h)</label><input type="number" id="minDaughter" min="0" step="0.5" value="2"></div>
         </fieldset>
         <fieldset>
           <legend>Complete cycles</legend>
           <div class="ctl check"><input type="checkbox" id="fucciGate" checked><label for="fucciGate">Fucci check on divisions</label></div>
-          <div class="ctl"><label for="greenMin">Green level</label><input type="number" id="greenMin" min="0" max="1" step="0.05" value="0.25"></div>
-          <div class="ctl check"><input type="checkbox" id="endPeak"><label for="endPeak">A track ending at peak green divided</label></div>
-          <div class="ctl"><label for="minLen">Min. length (frames)</label><input type="number" id="minLen" min="2" step="1" value="10"></div>
-          <div class="ctl check"><input type="checkbox" id="g1Gate" checked><label for="g1Gate">Pass through G1</label></div>
+          <div class="ctl"><label for="greenMin" title="Level (0–1) a mother must reach; her daughters must start below it and below half her peak">Green level</label><input type="number" id="greenMin" min="0" max="1" step="0.05" value="0.25"></div>
+          <div class="ctl check"><input type="checkbox" id="endPeak"><label for="endPeak" title="Count a track that ends at peak green as divided">Ending at peak green = divided</label></div>
+          <div class="ctl"><label for="minLen">Min. frames</label><input type="number" id="minLen" min="2" step="1" value="10"></div>
+          <div class="ctl check"><input type="checkbox" id="g1Gate" checked><label for="g1Gate" title="Red must clearly rise before green does">Pass through G1</label></div>
           <div class="ctl"><label for="g1Min">G1 red rise (× noise)</label><input type="number" id="g1Min" min="0" step="1" value="10"></div>
-          <p class="hint">Green: level (0–1) a mother must reach; her daughters must start below it and below half her peak. G1: red must clearly rise before green does.</p>
         </fieldset>
         <fieldset>
           <legend>Export</legend>
@@ -196,20 +188,20 @@
             complete cycles. Every track is still drawn and can be exported (<i>with a division</i> or <i>all</i>), so cells that do something
             else, such as arresting in G2, can still be studied, and the check can be switched off.</p>
             <p>The export
-            names the cells as Fucci_Tools does (founder 1, daughters 1a and 1b, then 1aa, 1ab, …), with <code>Mother?</code> = 1 for
-            founders, frames from 1 and positions in pixels, so the analysis page rebuilds the lineages. A last column,
+            names the cells as Fucci_Tools does (mother 1, daughters 1a and 1b, then 1aa, 1ab, …), with <code>Mother?</code> = 1 for
+            mothers, frames from 1 and positions in pixels, so the analysis page rebuilds the lineages. A last column,
             <code>Complete_Cycle</code> (1 or 0), records which cells this page counts as complete cycles, and the analysis page uses it, so
             both pages agree. A movie shorter than the cell cycle has few or no complete cycles; export the lineages with a division instead, to
             follow mothers up to a division that passed the Fucci check and their daughters after it.</p>
             <p><b>Download MTrackJ overlay</b> saves the same lineages as an MTrackJ file, to check the tracking on the movie in ImageJ
-            (Plugins › Tracking › MTrackJ › Load). Each family is a cluster numbered as in the table, and in it the founder is track 1 and the
+            (Plugins › Tracking › MTrackJ › Load). Each family is a cluster numbered as in the table, and in it the mother is track 1 and the
             daughters of track <i>k</i> are 2<i>k</i> (a) and 2<i>k</i>+1 (b), so 3a is track 2 and 3b track 3 of cluster 3. Cells are cyan if they are
             a complete cycle and grey if not. The last cluster holds the divisions, each drawn from where the mother was last seen to the
             daughter's first point: white if the tracking found it, magenta if repair added it, orange if it was cut (it failed the Fucci check,
             or came too soon or lasted too briefly). The analysis page's MTrackJ file of the phase calls uses the same numbers (3a's runs of
             one call are tracks 21, 22 …), so Import it on top to see the calls and the lineages together.</p>
             <p>Tracks tracked by hand, as in a Fucci_Tools table, follow each daughter to her own division but not her daughters. Tick
-            <i>A track ending at peak green divided</i> to count such a daughter as complete: her track must end before the movie
+            <i>Ending at peak green = divided</i> to count such a daughter as complete: her track must end before the movie
             does, with green (median of 3 frames) at least the set level and at 80% or more of its late-cycle peak in the last four
             frames, as the analysis page asks. Leave it off for TrackMate output, where a track lost in G2 would look the same.</p>
           </section>
@@ -238,6 +230,6 @@
 })();
 </script>
 <script src="plot.js?v=202612111444"></script>
-<script src="app.js?v=202612151500"></script>
+<script src="app.js?v=202612280410"></script>
 </body>
 </html>
