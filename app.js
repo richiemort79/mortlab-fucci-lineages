@@ -638,7 +638,7 @@ function readSettings() {
   S = { dt: Math.max(1e-3, num('dt', 20)), cal: Math.max(1e-6, num('cal', 1)), preset: $('preset').value, repair: $('repair').checked, splitRunning: $('splitRunning').checked, addDiv: $('addDiv').checked,
     minCycle: Math.max(0, num('minCycle', 6)), minDaughter: Math.max(0, num('minDaughter', 2)),
     fucciGate: $('fucciGate').checked, greenMin: num('greenMin', 0.25), endPeak: $('endPeak').checked, g1Gate: $('g1Gate').checked, g1Min: Math.max(0, num('g1Min', G1_MIN_DEFAULT)), maxGap: Math.max(1, Math.round(num('maxGap', 2))), maxDist: Math.max(0, num('maxDist', 40)), minLen: Math.max(2, Math.round(num('minLen', 10))),
-    exportSet: $('exportSet').value, ciliaFeat: $('ciliaFeat').value, ciliaMax: Math.max(0, num('ciliaMax', 10)), ch: {}, plot: {} };
+    exportSet: $('exportSet').value, ciliaFeat: $('ciliaFeat').value, ciliaMax: Math.max(0, num('ciliaMax', 15)), ch: {}, plot: {} };
   for (const r of ROLES) {
     const c = +$('ch-' + r.k).value;
     S.ch[r.k] = r.k === 'cilia' ? (inp.cilia ? c : 0) : base.length && c > base[0].m.length ? 0 : c;

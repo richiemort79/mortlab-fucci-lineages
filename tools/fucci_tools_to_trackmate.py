@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Convert a Fucci_Tools results table (manual tracking in ImageJ) into TrackMate output, for testing this page on real cells.
 
-  python3 tools/fucci_tools_to_trackmate.py Results.csv examples/real/Name [--pixel 0.42] [--dt 20]
+  python3 tools/fucci_tools_to_trackmate.py Results.csv examples/real/Name [--pixel 0.6288] [--dt 20]
 
 Writes
   Name.xml              TrackMate XML: one spot per row (positions in µm, MEAN_INTENSITY_CHn = ChN_Mean) and every
                         division linked, the mother's last spot joined to each daughter's first, as TrackMate links a division
   Name_cilia_spots.csv  TrackMate spots table of the cilia: one spot at (Cilia_COMX, Cilia_COMY) for each row with a
-                        cilium (Length > 0), ELLIPSE_MAJOR = Length (if the table has cilia columns)
+                        cilium (Length > 0), ELLIPSE_MAJOR = Length in µm (if the table has cilia columns)
 each with a script copy (.xml.js, .js) so the page can load it when opened from disk.
 Fucci_Tools names daughters by letter (the parent of "3ab" is "3a"). A table from several images is laid out as one movie,
 the fields side by side 1.5 field widths apart (so no cell or cilium of one field is ever near another field's), each
@@ -17,7 +17,7 @@ import csv, sys, json, os, collections, argparse
 
 ap = argparse.ArgumentParser()
 ap.add_argument('src'); ap.add_argument('out')
-ap.add_argument('--pixel', type=float, default=0.42, help='µm per pixel')
+ap.add_argument('--pixel', type=float, default=0.6288, help='µm per pixel (the example: 1.5903 px per µm, from the original nd2 files)')
 ap.add_argument('--dt', type=float, default=20, help='minutes per frame')
 a = ap.parse_args()
 PIX, DT = a.pixel, a.dt
@@ -96,6 +96,6 @@ if cilia:
         if ln <= 0: continue
         fr = int(float(r['Frame']))
         w.writerow([f'ID{nc}', nc, '', 1.0, round((float(r['Cilia_COMX']) + off[r['Image_ID']]) * PIX, 4), round(float(r['Cilia_COMY']) * PIX, 4),
-                    0, (fr - 1) * DT, fr - 1, 1.0, 1, ln]); nc += 1
+                    0, (fr - 1) * DT, fr - 1, 1.0, 1, round(ln * PIX, 4)]); nc += 1
     save(a.out + '_cilia_spots.csv', buf.getvalue(), a.out + '_cilia_spots.js')
 print(f'{a.out}: {len(images)} images, {len(tracks)} tracks in {len(roots)} lineages, {len(spots)} spots, {nc} cilia spots')
